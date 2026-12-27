@@ -107,4 +107,98 @@ const DUPLICATE_SPAWN_ITEMS = [
 ServerEvents.recipes(event => {
   event.remove({ output: /^astikorcartsredux:/ });
   DUPLICATE_SPAWN_ITEMS.forEach(id => event.remove({ output: id }));
+
+  // Remove all TFC armor and shields (player armor, unfinished armor parts, shields, and horse armor).
+  event.remove({ output: /^tfc:metal\/((?:unfinished_)?(?:helmet|chestplate|greaves|boots)|shield|horse_armor)\// });
+
+  // Remove alternative Epic Knights polearm/spear recipes that do not require a javelin head.
+  event.remove({ id: /^magistuarmory:(bronze|copper|gold|iron|silver|steel|tin)_(ahlspiess|chivalrylance|concavehalberd|guisarme|pike)$/ });
+
+  // Route silver & gold Epic Knights polearms directly to the castable silver/gold javelin heads.
+  event.replaceInput(
+    { id: /^empirecraft_casting:assembly\/magistuarmory\/silver_/ },
+    'empirecraft_casting:silver_javelin_head',
+    'empirecraft_survival:metal/javelin_head/silver'
+  );
+  event.replaceInput(
+    { id: /^empirecraft_casting:assembly\/magistuarmory\/gold_/ },
+    'empirecraft_casting:gold_javelin_head',
+    'empirecraft_survival:metal/javelin_head/gold'
+  );
+
+  // Remove duplicate tin from Antique Legacy & Epic Knights and replace with TFC tin everywhere.
+  const DUPLICATE_TIN_OUT = [
+    'antiquelegacy:tin_ingot',
+    'antiquelegacy:tin_nugget',
+    'antiquelegacy:raw_tin',
+    'antiquelegacy:tin_ore',
+    'antiquelegacy:deepslate_tin_ore',
+    'antiquelegacy:bronze_mixture',
+    'magistuarmory:tin_ingot'
+  ];
+  DUPLICATE_TIN_OUT.forEach(output => event.remove({ output }));
+  event.replaceInput({}, 'antiquelegacy:tin_ingot', 'tfc:metal/ingot/tin');
+  event.replaceInput({}, 'magistuarmory:tin_ingot', 'tfc:metal/ingot/tin');
+  event.replaceInput({}, 'antiquelegacy:tin_nugget', 'tfc:metal/ingot/tin');
+  event.replaceInput({}, 'antiquelegacy:raw_tin', 'tfc:ore/normal_cassiterite');
+});
+
+const TFC_ARMOR_METALS = ['copper', 'bronze', 'bismuth_bronze', 'black_bronze', 'wrought_iron', 'steel', 'black_steel', 'blue_steel', 'red_steel'];
+const TFC_ARMOR_TYPES = ['helmet', 'chestplate', 'greaves', 'boots', 'unfinished_helmet', 'unfinished_chestplate', 'unfinished_greaves', 'unfinished_boots', 'shield', 'horse_armor'];
+const TFC_CUT_ARMOR_SHIELDS = [];
+TFC_ARMOR_TYPES.forEach(t => TFC_ARMOR_METALS.forEach(m => TFC_CUT_ARMOR_SHIELDS.push(`tfc:metal/${t}/${m}`)));
+
+const DUPLICATE_TIN_ITEMS = [
+  'antiquelegacy:tin_ingot',
+  'antiquelegacy:tin_nugget',
+  'antiquelegacy:raw_tin',
+  'antiquelegacy:tin_ore',
+  'antiquelegacy:deepslate_tin_ore',
+  'magistuarmory:tin_ingot'
+];
+
+// Non-TaCZ hand firearms (Thirty Years War is ARR, Siegeworks is LGPL/custom assets -> cut via data/tags only).
+const NON_TACZ_FIREARMS = [
+  'thirtyyearswar:baroque_matchlock_musket',
+  'thirtyyearswar:baroque_wheellock_pistol',
+  'thirtyyearswar:paper_cartridge',
+  'siegeworks:arquebus',
+  'siegeworks:hand_cannon',
+  'siegeworks:firearm_lock',
+  'siegeworks:firearm_ramrod',
+  'siegeworks:forked_pole',
+  'empirecraft_casting:arquebus_barrel_blank',
+  'empirecraft_casting:arquebus_barrel',
+  'empirecraft_casting:matchlock',
+  'empirecraft_forging:gunsmith_table',
+  'empirecraft_forging:gun_workpiece',
+  'empirecraft_forging:flintlock',
+  'empirecraft_forging:flintlock_blueprint',
+  'empirecraft_forging:wheellock',
+  'empirecraft_forging:wheellock_blueprint',
+  'empirecraft_forging:lockwork',
+  'empirecraft_tfc:barrel_blank',
+  'empirecraft_tfc:gun_barrel',
+  'empirecraft_tfc:gun_lock',
+  'empirecraft_tfc:gun_stock'
+];
+
+ServerEvents.recipes(event => {
+  NON_TACZ_FIREARMS.forEach(output => event.remove({ output }));
+});
+
+ServerEvents.tags('item', event => {
+  event.add('empirecraft:hidden', TFC_CUT_ARMOR_SHIELDS);
+  event.add('c:hidden_from_recipe_viewers', TFC_CUT_ARMOR_SHIELDS);
+  event.add('empirecraft:hidden', DUPLICATE_TIN_ITEMS);
+  event.add('c:hidden_from_recipe_viewers', DUPLICATE_TIN_ITEMS);
+  event.add('empirecraft:hidden', NON_TACZ_FIREARMS);
+  event.add('c:hidden_from_recipe_viewers', NON_TACZ_FIREARMS);
+
+  // Ensure tin tags resolve exclusively to TFC tin.
+  event.remove('c:ingots/tin', ['antiquelegacy:tin_ingot', 'magistuarmory:tin_ingot']);
+  event.remove('c:nuggets/tin', 'antiquelegacy:tin_nugget');
+  event.remove('c:raw_materials/tin', 'antiquelegacy:raw_tin');
+  event.add('c:ingots/tin', 'tfc:metal/ingot/tin');
+  event.add('c:nuggets/tin', 'tfc:metal/ingot/tin');
 });
